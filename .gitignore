@@ -1,0 +1,9 @@
+# Build artifacts
+anhe.exe
+dist/
+
+# FFmpeg native libraries (fetched automatically during build/install)
+*.dll
+*.dylib
+*.so
+*.so.*
