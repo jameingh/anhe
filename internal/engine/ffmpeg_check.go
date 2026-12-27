@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 )
 
 type ffmpegLib struct {
@@ -51,6 +52,10 @@ var windowsFFmpegLibs = []ffmpegLib{
 	},
 }
 
+var ffmpegHTTPClient = &http.Client{
+	Timeout: 5 * time.Minute,
+}
+
 // FFmpegDir returns the preferred directory for runtime FFmpeg DLLs on Windows.
 func FFmpegDir() string {
 	if env := os.Getenv("NSGO_MEDIA_FFMPEG"); env != "" {
@@ -90,41 +95,105 @@ func MissingFFmpegLibs() []string {
 	return missing
 }
 
-// DownloadFFmpegLibs downloads and SHA-256 verifies missing Windows FFmpeg DLLs into destDir.
-func DownloadFFmpegLibs(destDir string, onProgress func(done, total int, name string)) error {
+// verifyFileSHA256 reports whether the file at path matches expected hex SHA-256.
+func verifyFileSHA256(path, expected string) bool {
+	f, err := os.Open(path)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return false
+	}
+	return hex.EncodeToString(h.Sum(nil)) == expected
+}
+
+// DownloadFFmpegLibs downloads and atomically verifies missing Windows FFmpeg DLLs into destDir.
+// Each file is streamed to a .part file, checked against its SHA-256 digest, then renamed into place.
+func DownloadFFmpegLibs(destDir string, onProgress func(done, total int, label string)) error {
 	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		return err
 	}
 	total := len(windowsFFmpegLibs)
 	for i, lib := range windowsFFmpegLibs {
 		dst := filepath.Join(destDir, lib.name)
-		if existing, err := os.ReadFile(dst); err == nil {
-			sum := sha256.Sum256(existing)
-			if hex.EncodeToString(sum[:]) == lib.sha256 {
-				if onProgress != nil {
-					onProgress(i+1, total, lib.name)
-				}
-				continue
+		if verifyFileSHA256(dst, lib.sha256) {
+			if onProgress != nil {
+				onProgress(i+1, total, lib.name)
 			}
+			continue
 		}
 		if onProgress != nil {
 			onProgress(i, total, lib.name)
 		}
-		resp, err := http.Get(lib.url)
+		resp, err := ffmpegHTTPClient.Get(lib.url)
 		if err != nil {
 			return fmt.Errorf("download %s: %w", lib.name, err)
 		}
-		body, readErr := io.ReadAll(resp.Body)
-		resp.Body.Close()
-		if readErr != nil || resp.StatusCode != http.StatusOK {
-			return fmt.Errorf("download %s: status=%d err=%v", lib.name, resp.StatusCode, readErr)
+		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
+			return fmt.Errorf("download %s: HTTP %d", lib.name, resp.StatusCode)
 		}
-		sum := sha256.Sum256(body)
-		if got := hex.EncodeToString(sum[:]); got != lib.sha256 {
+
+		partPath := dst + ".part"
+		out, err := os.Create(partPath)
+		if err != nil {
+			resp.Body.Close()
+			return fmt.Errorf("create %s: %w", partPath, err)
+		}
+
+		hasher := sha256.New()
+		buf := make([]byte, 64*1024)
+		var written int64
+		contentLen := resp.ContentLength
+		lastPct := -1
+
+		var copyErr error
+		for {
+			n, rErr := resp.Body.Read(buf)
+			if n > 0 {
+				if _, wErr := out.Write(buf[:n]); wErr != nil {
+					copyErr = wErr
+					break
+				}
+				_, _ = hasher.Write(buf[:n])
+				written += int64(n)
+				if onProgress != nil && contentLen > 0 {
+					pct := int(written * 100 / contentLen)
+					if pct/5 != lastPct/5 {
+						lastPct = pct
+						onProgress(i, total, fmt.Sprintf("%s (%d%%)", lib.name, pct))
+					}
+				}
+			}
+			if rErr == io.EOF {
+				break
+			}
+			if rErr != nil {
+				copyErr = rErr
+				break
+			}
+		}
+		resp.Body.Close()
+		closeErr := out.Close()
+
+		if copyErr != nil || closeErr != nil {
+			_ = os.Remove(partPath)
+			if copyErr != nil {
+				return fmt.Errorf("stream %s: %w", lib.name, copyErr)
+			}
+			return fmt.Errorf("close %s: %w", lib.name, closeErr)
+		}
+
+		if got := hex.EncodeToString(hasher.Sum(nil)); got != lib.sha256 {
+			_ = os.Remove(partPath)
 			return fmt.Errorf("sha256 mismatch for %s", lib.name)
 		}
-		if err := os.WriteFile(dst, body, 0o644); err != nil {
-			return fmt.Errorf("write %s: %w", lib.name, err)
+
+		if err := os.Rename(partPath, dst); err != nil {
+			_ = os.Remove(partPath)
+			return fmt.Errorf("install %s: %w", lib.name, err)
 		}
 		if onProgress != nil {
 			onProgress(i+1, total, lib.name)

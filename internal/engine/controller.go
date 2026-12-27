@@ -92,8 +92,20 @@ type Controller struct {
 	lastSavedSec   int
 }
 
+// cleanupOrphanedShiftFiles removes stale temporary shifted subtitle files left by prior sessions.
+func cleanupOrphanedShiftFiles() {
+	matches, err := filepath.Glob(filepath.Join(os.TempDir(), "anhe_sub_shifted_*"))
+	if err != nil {
+		return
+	}
+	for _, m := range matches {
+		_ = os.Remove(m)
+	}
+}
+
 // New creates a Controller owned by cx.
 func New(cx *core.Scope) *Controller {
+	cleanupOrphanedShiftFiles()
 	store := state.NewStore(cx)
 	prefs := store.Prefs.GetUntracked()
 
