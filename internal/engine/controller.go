@@ -75,6 +75,10 @@ type Controller struct {
 	FFmpegDownloading *core.Signal[bool]
 	FFmpegStatus      *core.Signal[string]
 
+	// Update checker status
+	UpdateChecking *core.Signal[bool]
+	UpdateStatus   *core.Signal[string]
+
 	// A-B Loop points (-1 means unset)
 	LoopA *core.Signal[time.Duration]
 	LoopB *core.Signal[time.Duration]
@@ -160,6 +164,8 @@ func New(cx *core.Scope) *Controller {
 		FFmpegMissing:     core.NewSignal(cx, len(MissingFFmpegLibs()) > 0),
 		FFmpegDownloading: core.NewSignal(cx, false),
 		FFmpegStatus:      core.NewSignal(cx, ""),
+		UpdateChecking:    core.NewSignal(cx, false),
+		UpdateStatus:      core.NewSignal(cx, ""),
 		LoopA:             core.NewSignal(cx, time.Duration(-1)),
 		LoopB:        core.NewSignal(cx, time.Duration(-1)),
 		OSDText:      core.NewSignal(cx, ""),
@@ -914,6 +920,33 @@ func (c *Controller) applyShiftedExternalSubtitle(delay time.Duration) {
 			_ = c.Player.SelectSubtitle(info.Tracks[before].ID)
 		}
 	}
+}
+
+// CheckForUpdatesAsync queries GitHub Releases for a newer version without blocking the UI.
+func (c *Controller) CheckForUpdatesAsync() {
+	if c.UpdateChecking.GetUntracked() {
+		return
+	}
+	c.UpdateChecking.Set(true)
+	c.UpdateStatus.Set(c.tr("Checking…", "正在检查更新…"))
+	go func() {
+		has, latest, _, err := CheckForUpdate("", AppVersion)
+		c.cx.Post(func() {
+			c.UpdateChecking.Set(false)
+			if err != nil {
+				Log().Warn("update check failed", "err", err)
+				c.UpdateStatus.Set(c.tr("Check failed", "检查失败"))
+				return
+			}
+			if has {
+				msg := fmt.Sprintf(c.tr("New version available: %s", "发现新版本：%s"), latest)
+				c.UpdateStatus.Set(msg)
+				c.ShowOSD(msg)
+			} else {
+				c.UpdateStatus.Set(fmt.Sprintf(c.tr("Up to date (v%s)", "已是最新版本 (v%s)"), AppVersion))
+			}
+		})
+	}()
 }
 
 // StartFFmpegDownload fetches missing Windows FFmpeg DLLs asynchronously with status updates.

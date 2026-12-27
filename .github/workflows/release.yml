@@ -55,6 +55,21 @@ jobs:
           name: anhe-${{ matrix.goos }}-${{ matrix.goarch }}
           path: anhe-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
 
+      - name: Build Windows Installer (Inno Setup)
+        if: matrix.goos == 'windows'
+        shell: pwsh
+        run: |
+          Copy-Item "anhe-windows-amd64.exe" "anhe.exe" -Force
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "scripts\installer.iss"
+
+      - name: Upload Windows Installer artifact
+        if: matrix.goos == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: anhe-windows-installer
+          path: dist/AnhePlayer-Setup-*.exe
+
   release:
     needs: build
     if: startsWith(github.ref, 'refs/tags/v')

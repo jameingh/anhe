@@ -444,6 +444,42 @@ func prefGeneralPane(c *engine.Controller) core.Node {
 					},
 				},
 			},
+			hairlineDivider(),
+			core.View{
+				Style: core.Style{
+					Direction:      core.Row,
+					AlignItems:     core.AlignCenter,
+					JustifyContent: core.JustifySpaceBetween,
+				},
+				Children: []core.Node{
+					core.View{
+						Style: core.Style{Gap: 2},
+						Children: []core.Node{
+							core.Text{
+								Content: "Anhe Player v" + engine.AppVersion,
+								Style:   core.Style{Color: colorTextPrimary, FontSize: 13},
+							},
+							core.Text{
+								ContentFunc: func() string {
+									if s := c.UpdateStatus.Get(); s != "" {
+										return s
+									}
+									return tr(c, "Check GitHub Releases for updates.", "从 GitHub Releases 检查新版本。")
+								},
+								Style: core.Style{Color: colorTextMuted, FontSize: 11},
+							},
+						},
+					},
+					ui.Button{
+						TestID:   "pref-check-update",
+						TextFunc: func() string { return tr(c, "Check Updates", "检查更新") },
+						Variant:  ui.ButtonSecondary,
+						Size:     ui.SizeSmall,
+						Busy:     c.UpdateChecking.Get,
+						OnPress:  c.CheckForUpdatesAsync,
+					},
+				},
+			},
 		},
 	}
 }

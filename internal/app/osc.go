@@ -244,7 +244,7 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.SkipBack,
 										LabelFunc: func() string { return tr(c, "Previous", "上一个") },
 										Shortcut:  "shift+,",
-										OnPress:  c.PlayPrevious,
+										OnPress:   c.PlayPrevious,
 									},
 									ui.IconButton{
 										TestID:    "osc-step-back",
@@ -252,7 +252,7 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.StepBack,
 										LabelFunc: func() string { return tr(c, "Previous Frame", "上一帧") },
 										Shortcut:  ",",
-										OnPress:  c.StepBackward,
+										OnPress:   c.StepBackward,
 									},
 									ui.IconButton{
 										TestID:   "osc-play",
@@ -279,7 +279,7 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.StepForward,
 										LabelFunc: func() string { return tr(c, "Next Frame", "下一帧") },
 										Shortcut:  ".",
-										OnPress:  c.StepForward,
+										OnPress:   c.StepForward,
 									},
 									ui.IconButton{
 										TestID:    "osc-next",
@@ -287,7 +287,7 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.SkipForward,
 										LabelFunc: func() string { return tr(c, "Next", "下一个") },
 										Shortcut:  "shift+.",
-										OnPress:  c.PlayNext,
+										OnPress:   c.PlayNext,
 									},
 								},
 							},
@@ -316,8 +316,8 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.Music,
 										LabelFunc: func() string { return tr(c, "Music Mode", "音乐模式") },
 										Shortcut:  "mod+m",
-										Selected: c.MusicMode.Get,
-										OnPress:  c.ToggleMusicMode,
+										Selected:  c.MusicMode.Get,
+										OnPress:   c.ToggleMusicMode,
 									},
 									ui.IconButton{
 										TestID:    "osc-settings",
@@ -346,8 +346,8 @@ func oscOverlay(cx *core.Scope, c *engine.Controller, touch bool) core.Node {
 										Icon:      lucide.Pin,
 										LabelFunc: func() string { return tr(c, "Float on Top", "窗口置顶") },
 										Shortcut:  "t",
-										Selected: c.AlwaysOnTop.Get,
-										OnPress:  c.ToggleAlwaysOnTop,
+										Selected:  c.AlwaysOnTop.Get,
+										OnPress:   c.ToggleAlwaysOnTop,
 									},
 									ui.IconButton{
 										TestID:    "osc-fullscreen",
