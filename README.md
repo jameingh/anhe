@@ -1,6 +1,17 @@
 # Anhe Player
 
+[![CI](https://github.com/jameingh/anhe/actions/workflows/ci.yml/badge.svg)](https://github.com/jameingh/anhe/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/jameingh/anhe)](https://github.com/jameingh/anhe/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Go](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go)](https://go.dev/)
+
 A modern, cross-platform native media player built with **NSGo (`github.com/nsgo-dev/nsgo`)** and **NSGo Media (`github.com/nsgo-dev/nsgo-media`)**. Inspired by [IINA](https://github.com/iina/iina), Anhe reimagines a quiet, cinema-grade player experience in pure Go with zero cgo.
+
+## Download
+
+Prebuilt binaries for **Windows (`amd64`)**, **macOS (`arm64`)**, and **Linux (`amd64`)** — along with `SHA256SUMS.txt` — are available on the [Releases page](https://github.com/jameingh/anhe/releases).
+
+- **Windows**: download `anhe-windows-amd64.exe`. On first launch, if FFmpeg 9 DLLs are missing, the welcome screen offers a one-click verified downloader.
 
 ## Target Platforms
 

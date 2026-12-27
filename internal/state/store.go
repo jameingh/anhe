@@ -97,6 +97,7 @@ type Preferences struct {
 
 	// Playback
 	ResumePlayback   bool      `json:"resumePlayback"`
+	RememberPlaylist bool      `json:"rememberPlaylist"`
 	HardwareDecode   bool      `json:"hardwareDecode"`
 	ExactSeek        bool      `json:"exactSeek"`
 	EndAction        EndAction `json:"endAction"`
@@ -132,6 +133,7 @@ func DefaultPreferences() Preferences {
 		OSCHideDelay:      3,
 		OSDDuration:       1.2,
 		ResumePlayback:    true,
+		RememberPlaylist:  true,
 		HardwareDecode:    true,
 		ExactSeek:         false,
 		EndAction:         EndNext,
@@ -182,16 +184,18 @@ func FindHistory(list []HistoryEntry, source string) (HistoryEntry, bool) {
 	return list[idx], true
 }
 
-// Store owns the persisted NSGo state for preferences and playback history.
+// Store owns the persisted NSGo state for preferences, playback history, and playlist queue.
 type Store struct {
-	Prefs   *core.Persisted[Preferences]
-	History *core.Persisted[[]HistoryEntry]
+	Prefs    *core.Persisted[Preferences]
+	History  *core.Persisted[[]HistoryEntry]
+	Playlist *core.Persisted[[]PlaylistItem]
 }
 
 // NewStore initializes persisted storage under cx.
 func NewStore(cx *core.Scope) *Store {
 	return &Store{
-		Prefs:   core.NewPersisted(cx, "anhe.prefs", DefaultPreferences(), core.PersistOptions{Version: 1}),
-		History: core.NewPersisted(cx, "anhe.history", []HistoryEntry{}, core.PersistOptions{Version: 1}),
+		Prefs:    core.NewPersisted(cx, "anhe.prefs", DefaultPreferences(), core.PersistOptions{Version: 1}),
+		History:  core.NewPersisted(cx, "anhe.history", []HistoryEntry{}, core.PersistOptions{Version: 1}),
+		Playlist: core.NewPersisted(cx, "anhe.playlist", []PlaylistItem{}, core.PersistOptions{Version: 1}),
 	}
 }

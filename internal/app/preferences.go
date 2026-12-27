@@ -371,6 +371,19 @@ func prefGeneralPane(c *engine.Controller) core.Node {
 				},
 			),
 			prefToggleRowFunc(
+				func() string { return tr(c, "Remember playlist queue", "记住播放列表队列") },
+				func() string {
+					return tr(c, "Restore your previous playlist automatically on next launch.", "下次启动时自动恢复上次的播放列表。")
+				},
+				func() bool { return c.Store.Prefs.Get().RememberPlaylist },
+				func(on bool) {
+					_ = c.Store.Prefs.Update(func(p state.Preferences) state.Preferences {
+						p.RememberPlaylist = on
+						return p
+					})
+				},
+			),
+			prefToggleRowFunc(
 				func() string { return tr(c, "Auto-load sibling episodes", "自动加载同目录剧集") },
 				func() string {
 					return tr(c, "Populate the playlist with matching videos or audio in the same folder.", "打开文件时自动把同目录的相邻音视频加入播放列表。")

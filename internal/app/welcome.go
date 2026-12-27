@@ -275,12 +275,29 @@ func recentHistoryPanel(c *engine.Controller) core.Node {
 							FontWeight: core.FontWeightSemibold,
 						},
 					},
-					ui.Button{
-						TestID:   "welcome-clear-history",
-						TextFunc: func() string { return tr(c, "Clear", "清空") },
-						Variant:  ui.ButtonGhost,
-						Size:     ui.SizeSmall,
-						OnPress:  func() { _ = c.Store.History.Set([]state.HistoryEntry{}) },
+					core.View{
+						Style: core.Style{Direction: core.Row, AlignItems: core.AlignCenter, Gap: 4},
+						Children: []core.Node{
+							core.Show{
+								When: c.HasMissingHistory,
+								Then: func(*core.Scope) core.Node {
+									return ui.Button{
+										TestID:   "welcome-clean-missing",
+										TextFunc: func() string { return tr(c, "Clean Missing", "清理失效项") },
+										Variant:  ui.ButtonGhost,
+										Size:     ui.SizeSmall,
+										OnPress:  c.PruneMissingHistory,
+									}
+								},
+							},
+							ui.Button{
+								TestID:   "welcome-clear-history",
+								TextFunc: func() string { return tr(c, "Clear", "清空") },
+								Variant:  ui.ButtonGhost,
+								Size:     ui.SizeSmall,
+								OnPress:  func() { _ = c.Store.History.Set([]state.HistoryEntry{}) },
+							},
+						},
 					},
 				},
 			},
@@ -337,14 +354,26 @@ func recentHistoryPanel(c *engine.Controller) core.Node {
 												},
 											},
 											core.Text{
-												ContentFunc: func() string { return item().Title },
-												Style: core.Style{
-													Color:         colorTextPrimary,
-													FontSize:      13,
-													FontWeight:    core.FontWeightMedium,
-													FlexShrink:    core.Shrink(1),
-													NumberOfLines: 1,
-													TextOverflow:  core.EllipsizeTail,
+												ContentFunc: func() string {
+													title := item().Title
+													if engine.IsSourceMissing(item().Source) {
+														return title + tr(c, " (Missing)", "（文件缺失）")
+													}
+													return title
+												},
+												StyleFunc: func() core.Style {
+													col := colorTextPrimary
+													if engine.IsSourceMissing(item().Source) {
+														col = colorTextMuted
+													}
+													return core.Style{
+														Color:         col,
+														FontSize:      13,
+														FontWeight:    core.FontWeightMedium,
+														FlexShrink:    core.Shrink(1),
+														NumberOfLines: 1,
+														TextOverflow:  core.EllipsizeTail,
+													}
 												},
 											},
 										},

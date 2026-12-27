@@ -118,6 +118,13 @@ func New(cx *core.Scope) *Controller {
 		p.SetVolume(prefs.Volume)
 	}
 
+	initialQueue := []state.PlaylistItem{}
+	if prefs.RememberPlaylist {
+		if saved := store.Playlist.GetUntracked(); len(saved) > 0 {
+			initialQueue = slices.Clone(saved)
+		}
+	}
+
 	c := &Controller{
 		cx:           cx,
 		Player:       p,
@@ -125,7 +132,7 @@ func New(cx *core.Scope) *Controller {
 		Source:       core.NewSignal(cx, ""),
 		Title:        core.NewSignal(cx, "Anhe Player"),
 		Fit:          core.NewSignal(cx, player.Contain),
-		Playlist:     core.NewSignalFunc(cx, []state.PlaylistItem{}, slices.Equal[[]state.PlaylistItem]),
+		Playlist:     core.NewSignalFunc(cx, initialQueue, slices.Equal[[]state.PlaylistItem]),
 		CurrentIndex: core.NewSignal(cx, -1),
 		RepeatMode:   core.NewSignal(cx, state.RepeatOff),
 		Shuffle:      core.NewSignal(cx, false),
@@ -990,6 +997,44 @@ func (c *Controller) ClearHistory() {
 	c.ShowOSD(c.tr("History Cleared", "历史记录已清空"))
 }
 
+// IsSourceMissing reports whether a local history entry no longer exists on disk.
+func IsSourceMissing(source string) bool {
+	if source == "" || media.IsURL(source) {
+		return false
+	}
+	_, err := os.Stat(media.NormalizeDroppedURI(source))
+	return os.IsNotExist(err)
+}
+
+// HasMissingHistory reports whether any persisted history entry points to a missing local file.
+func (c *Controller) HasMissingHistory() bool {
+	for _, e := range c.Store.History.Get() {
+		if IsSourceMissing(e.Source) {
+			return true
+		}
+	}
+	return false
+}
+
+// PruneMissingHistory removes all history entries whose local files no longer exist.
+func (c *Controller) PruneMissingHistory() {
+	cur := c.Store.History.GetUntracked()
+	next := make([]state.HistoryEntry, 0, len(cur))
+	removed := 0
+	for _, e := range cur {
+		if IsSourceMissing(e.Source) {
+			removed++
+			continue
+		}
+		next = append(next, e)
+	}
+	_ = c.Store.History.Set(next)
+	if removed > 0 {
+		Log().Info("pruned missing history entries", "count", removed)
+		c.ShowOSD(fmt.Sprintf(c.tr("Removed %d missing entries", "已清理 %d 条失效记录"), removed))
+	}
+}
+
 // ImportPlaylistM3U opens a native file picker for M3U/M3U8 playlists and loads them.
 func (c *Controller) ImportPlaylistM3U() {
 	c.cx.PickFiles(core.PickFilesOptions{}, func(files []core.File, err error) {
@@ -1201,6 +1246,21 @@ func (c *Controller) setupEffects() {
 			title = "Anhe Player"
 		}
 		desktop.SetTitle(c.cx, title)
+	})
+
+	// 7. Persist playlist queue when RememberPlaylist is enabled.
+	c.cx.Effect(func() {
+		items := c.Playlist.Get()
+		if c.Store.Prefs.Get().RememberPlaylist {
+			_ = c.Store.Playlist.Set(slices.Clone(items))
+		}
+	})
+
+	// 8. Log playback failures for diagnostics.
+	c.cx.Effect(func() {
+		if c.Player.State() == player.Failed {
+			Log().Error("playback failed", "source", c.Source.GetUntracked(), "err", c.Player.Err())
+		}
 	})
 }
 

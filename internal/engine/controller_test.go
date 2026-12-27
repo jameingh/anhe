@@ -97,3 +97,20 @@ func TestCloseMediaAndModals(t *testing.T) {
 		}
 	})
 }
+
+func TestPruneMissingHistory(t *testing.T) {
+	withController(t, func(c *engine.Controller) {
+		_ = c.Store.History.Set([]state.HistoryEntry{
+			{Source: "https://example.invalid/stream.m3u8", Title: "Remote"},
+			{Source: "Z:\\definitely\\missing\\video.mp4", Title: "Missing"},
+		})
+		if !c.HasMissingHistory() {
+			t.Fatal("expected HasMissingHistory to detect nonexistent local file")
+		}
+		c.PruneMissingHistory()
+		remaining := c.Store.History.GetUntracked()
+		if len(remaining) != 1 || remaining[0].Title != "Remote" {
+			t.Fatalf("unexpected remaining history: %+v", remaining)
+		}
+	})
+}
