@@ -20,6 +20,8 @@ func osdOverlay(c *engine.Controller) core.Node {
 					Left:            core.Pt(22),
 					Padding:         core.Symmetric(7, 15),
 					Background:      colorGlassOSD,
+					Gradients:       glassSheen,
+					GlassEffect:     core.GlassRegular,
 					BackdropFilters: glassBlurLight,
 					BorderColor:     colorBorderGlass,
 					BorderWidth:     1,

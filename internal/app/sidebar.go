@@ -30,6 +30,8 @@ func sidebarDrawer(cx *core.Scope, c *engine.Controller) core.Node {
 						Width:           core.Pt(340),
 						MaxWidth:        core.Pct(86),
 						Background:      colorGlassPanel,
+						Gradients:       glassSheen,
+						GlassEffect:     core.GlassRegular,
 						BackdropFilters: glassBlurPanel,
 						Borders:         core.Edges{Left: 1},
 						BorderColors:    core.EdgeColors{Left: colorBorderGlass},

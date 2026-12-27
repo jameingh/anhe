@@ -1,5 +1,6 @@
 # Build artifacts
 anhe.exe
+*.exe~
 dist/
 
 # FFmpeg native libraries (fetched automatically during build/install)

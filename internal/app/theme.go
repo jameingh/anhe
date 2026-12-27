@@ -10,12 +10,13 @@ var (
 	colorStageBg    = core.RGB(0x000000)
 	colorBackdropBg = core.RGB(0x09090b)
 
-	// Surfaces
+	// Surfaces (tuned for NSGo's native GlassRegular Liquid Glass shader)
 	colorCardBg       = core.RGB(0x111114)
 	colorCardElevated = core.RGB(0x18181c)
-	colorGlassPanel   = core.RGBA(0x0f0f13, 0.78)
-	colorGlassDocked  = core.RGBA(0x0b0b0e, 0.88)
-	colorGlassOSD     = core.RGBA(0x101014, 0.84)
+	colorGlassPanel   = core.RGBA(0x0f0f13, 0.28)
+	colorGlassDocked  = core.RGBA(0x0c0c10, 0.36)
+	colorGlassOSD     = core.RGBA(0x101014, 0.32)
+	colorGlassModal   = core.RGBA(0x121216, 0.38)
 
 	// Interactive row fills
 	colorRowIdle    = core.RGBA(0xffffff, 0.025)
@@ -25,10 +26,10 @@ var (
 	colorRowActHov  = core.RGBA(0xffffff, 0.14)
 
 	// Borders & hairlines
-	colorBorderSubtle = core.RGBA(0xffffff, 0.07)
-	colorBorderGlass  = core.RGBA(0xffffff, 0.11)
-	colorBorderActive = core.RGBA(0xffffff, 0.22)
-	colorDivider      = core.RGBA(0xffffff, 0.065)
+	colorBorderSubtle = core.RGBA(0xffffff, 0.08)
+	colorBorderGlass  = core.RGBA(0xffffff, 0.20)
+	colorBorderActive = core.RGBA(0xffffff, 0.28)
+	colorDivider      = core.RGBA(0xffffff, 0.08)
 
 	// Typography
 	colorTextPrimary   = core.RGB(0xf4f4f5)
@@ -64,10 +65,15 @@ var (
 		{Offset: core.Point{X: -14}, Blur: 40, Spread: -6, Color: core.RGBA(0x000000, 0.60)},
 	}
 
-	// Shared backdrop blur filters
-	glassBlurLight = []core.Filter{core.Blur(20)}
-	glassBlurPanel = []core.Filter{core.Blur(28)}
-	glassBlurBar   = []core.Filter{core.Blur(24)}
+	// Shared backdrop blur filters (blur + vibrancy saturation boost like macOS/Acrylic)
+	glassBlurLight = []core.Filter{core.Blur(22), core.Saturate(1.65), core.Brightness(1.06)}
+	glassBlurPanel = []core.Filter{core.Blur(28), core.Saturate(1.75), core.Brightness(1.08)}
+	glassBlurBar   = []core.Filter{core.Blur(26), core.Saturate(1.65), core.Brightness(1.06)}
+
+	// Subtle top specular glass sheen layered over translucent fills
+	glassSheen = []core.Gradient{
+		core.LinearGradient(180, core.RGBA(0xffffff, 0.11), core.RGBA(0xffffff, 0.02), core.Transparent),
+	}
 )
 
 // Corner radii scale
